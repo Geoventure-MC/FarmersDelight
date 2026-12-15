@@ -39,7 +39,7 @@ public class StandingCanvasSignBlock extends StandingSignBlock implements Canvas
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
 		if (level.getBlockEntity(pos) instanceof SignBlockEntity sign && state.getBlock() instanceof CanvasSign canvasSignBlock) {
 			if (canvasSignBlock.isDarkBackground()) {
-				sign.updateText((signText) -> signText.setColor(DyeColor.WHITE), true);
+				sign.updateText((signText) -> signText.withColor(DyeColor.WHITE), net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
 			}
 		}
 	}

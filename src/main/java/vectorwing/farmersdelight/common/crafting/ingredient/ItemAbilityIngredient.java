@@ -2,7 +2,6 @@ package vectorwing.farmersdelight.common.crafting.ingredient;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -19,7 +18,7 @@ import java.util.stream.Stream;
  * Ingredient that checks if the given stack can perform a ItemAbility from Forge.
  */
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+
 public class ItemAbilityIngredient implements ICustomIngredient
 {
 	public static final MapCodec<ItemAbilityIngredient> CODEC = RecordCodecBuilder.mapCodec(inst ->
@@ -27,18 +26,10 @@ public class ItemAbilityIngredient implements ICustomIngredient
 			).apply(inst, ItemAbilityIngredient::new));
 
 	protected final ItemAbility itemAbility;
-	protected Stream<ItemStack> itemStacks;
+
 
 	public ItemAbilityIngredient(ItemAbility itemAbility) {
 		this.itemAbility = itemAbility;
-	}
-
-	protected void dissolve() {
-		if (this.itemStacks == null) {
-			itemStacks = BuiltInRegistries.ITEM.stream()
-					.map(ItemStack::new)
-					.filter(stack -> stack.canPerformAction(itemAbility));
-		}
 	}
 
 	@Override
@@ -46,10 +37,12 @@ public class ItemAbilityIngredient implements ICustomIngredient
 		return stack != null && stack.canPerformAction(itemAbility);
 	}
 
+	/** 26.3 : liste des objets (affichage, JEI) ; recalculée à chaque appel, les composantes pouvant changer. */
 	@Override
-	public Stream<ItemStack> getItems() {
-		dissolve();
-		return itemStacks;
+	public Stream<net.minecraft.core.Holder<net.minecraft.world.item.Item>> items() {
+		return BuiltInRegistries.ITEM.listElements()
+				.filter(holder -> new ItemStack(holder).canPerformAction(itemAbility))
+				.map(holder -> (net.minecraft.core.Holder<net.minecraft.world.item.Item>) holder);
 	}
 
 	@Override

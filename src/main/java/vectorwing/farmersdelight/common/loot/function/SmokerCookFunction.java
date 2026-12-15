@@ -1,6 +1,5 @@
 package vectorwing.farmersdelight.common.loot.function;
 
-import com.mojang.logging.annotations.MethodsReturnNonnullByDefault;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.item.ItemStack;
@@ -16,7 +15,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Optional;
 
-@MethodsReturnNonnullByDefault
+
 @ParametersAreNonnullByDefault
 public class SmokerCookFunction extends LootItemConditionalFunction
 {
@@ -24,17 +23,18 @@ public class SmokerCookFunction extends LootItemConditionalFunction
 		i -> commonFields(i).apply(i, SmokerCookFunction::new)
 	);
 
-	protected SmokerCookFunction(List<LootItemCondition> predicates) {
+	protected SmokerCookFunction(java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> predicates) {
 		super(predicates);
 	}
 
+
 	@Override
-	public MapCodec<? extends LootItemConditionalFunction> codec() {
+	public MapCodec<SmokerCookFunction> codec() {
 		return CODEC;
 	}
 
 	@Override
-	protected ItemStack run(ItemStack stack, LootContext context) {
+	public ItemStack run(ItemStack stack, LootContext context) {
 		if (stack.isEmpty()) {
 			return stack;
 		}

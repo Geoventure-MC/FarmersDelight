@@ -23,7 +23,7 @@ import javax.annotation.Nullable;
 public class RichSoilFarmlandBlock extends FarmlandBlock
 {
 	public RichSoilFarmlandBlock(Properties properties) {
-		super(properties);
+		super(vectorwing.farmersdelight.common.registry.ModBlocks.RICH_SOIL.get(), properties);
 	}
 
 	@Override
@@ -43,7 +43,7 @@ public class RichSoilFarmlandBlock extends FarmlandBlock
 	private static boolean isNearWater(LevelReader level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		for (BlockPos nearbyPos : BlockPos.betweenClosed(pos.offset(-4, 0, -4), pos.offset(4, 1, 4))) {
-			if (state.canBeHydrated(level, pos, level.getFluidState(nearbyPos), nearbyPos)) {
+			if (state.canBeHydrated(level, pos, level.getFluidState(nearbyPos))) {
 				return true;
 			}
 		}
@@ -94,6 +94,7 @@ public class RichSoilFarmlandBlock extends FarmlandBlock
 	}
 
 	@Override
+	/** Remplace aussi KeepRichSoilUntrampledMixin (supprimé en 26.3) : pas de piétinement. */
 	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
 		entity.causeFallDamage(fallDistance, 1.0F, entity.damageSources().fall());
 	}

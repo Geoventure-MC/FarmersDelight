@@ -67,6 +67,31 @@ public final class LegacyInventory
 		input.read(key, CompoundTag.CODEC).ifPresent(tag -> load(input.lookup(), tag, handler));
 	}
 
+	/**
+	 * Comme {@link #load(ValueInput, String, ItemStackHandler)}, mais accepte aussi une liste {@code Items} rangée à la
+	 * racine (ancien format du fourneau de Farmer's Delight).
+	 */
+	public static void loadOrRoot(ValueInput input, String key, ItemStackHandler handler) {
+		java.util.Optional<CompoundTag> tag = input.read(key, CompoundTag.CODEC);
+		if (tag.isPresent()) {
+			load(input.lookup(), tag.get(), handler);
+			return;
+		}
+		input.read("Items", net.minecraft.util.ExtraCodecs.NBT).filter(t -> t instanceof ListTag).ifPresent(items -> {
+			CompoundTag root = new CompoundTag();
+			root.put("Items", items);
+			load(input.lookup(), root, handler);
+		});
+	}
+
+	/** Étiquette de mise à jour (client) écrite par {@code writer}. */
+	public static CompoundTag updateTag(HolderLookup.Provider registries, java.util.function.Consumer<ValueOutput> writer) {
+		net.minecraft.world.level.storage.TagValueOutput output =
+			net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, registries);
+		writer.accept(output);
+		return output.buildResult();
+	}
+
 	public static void load(HolderLookup.Provider lookup, CompoundTag tag, ItemStackHandler handler) {
 		for (int i = 0; i < handler.getSlots(); i++) {
 			handler.getStacks().set(i, ItemStack.EMPTY);

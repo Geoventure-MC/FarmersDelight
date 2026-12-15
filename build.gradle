@@ -181,3 +181,5 @@ idea {
 tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '5000'] }
 // Portage 26.3 : le générateur de données (paquet data/) n'est pas porté ; les JSON générés sont convertis à part.
 sourceSets.main.java.exclude 'vectorwing/farmersdelight/data/**'
+// Portage 26.3 : JEI, EMI et CraftTweaker pas encore portés (le client n'a plus toutes les recettes).
+sourceSets.main.java.exclude 'vectorwing/farmersdelight/integration/**'

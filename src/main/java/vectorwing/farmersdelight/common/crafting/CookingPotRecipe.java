@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.RecipeMatcher;
-import vectorwing.farmersdelight.common.inventory.RecipeWrapper;
 import vectorwing.farmersdelight.client.recipebook.CookingPotRecipeBookTab;
 import vectorwing.farmersdelight.common.registry.ModItems;
 import vectorwing.farmersdelight.common.registry.ModRecipeSerializers;
@@ -54,7 +53,6 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 		this.cookTime = cookTime;
 	}
 
-	@Override
 	public String getGroup() {
 		return this.group;
 	}
@@ -64,12 +62,10 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 		return this.tab;
 	}
 
-	@Override
 	public NonNullList<Ingredient> getIngredients() {
 		return this.inputItems;
 	}
 
-	@Override
 	public ItemStack getResultItem(HolderLookup.Provider provider) {
 		return this.output;
 	}
@@ -83,7 +79,7 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 	}
 
 	@Override
-	public ItemStack assemble(RecipeWrapper inv, HolderLookup.Provider provider) {
+	public ItemStack assemble(RecipeInput inv) {
 		return this.output.copy();
 	}
 
@@ -96,11 +92,11 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 	}
 
 	@Override
-	public boolean matches(RecipeWrapper inv, Level level) {
+	public boolean matches(RecipeInput inv, Level level) {
 		java.util.List<ItemStack> inputs = new java.util.ArrayList<>();
 		int i = 0;
 
-		for (int j = 0; j < INPUT_SLOTS; ++j) {
+		for (int j = 0; j < Math.min(INPUT_SLOTS, inv.size()); ++j) {
 			ItemStack itemstack = inv.getItem(j);
 			if (!itemstack.isEmpty()) {
 				++i;
@@ -111,21 +107,35 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 	}
 
 	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= this.inputItems.size();
+	public RecipeSerializer<CookingPotRecipe> getSerializer() {
+		return SERIALIZER;
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
-		return ModRecipeSerializers.COOKING.get();
-	}
-
-	@Override
-	public RecipeType<?> getType() {
+	public RecipeType<CookingPotRecipe> getType() {
 		return ModRecipeTypes.COOKING.get();
 	}
 
 	@Override
+	public String group() {
+		return this.group;
+	}
+
+	@Override
+	public boolean showNotification() {
+		return true;
+	}
+
+	@Override
+	public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+		return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+	}
+
+	@Override
+	public net.minecraft.world.item.crafting.RecipeBookCategory recipeBookCategory() {
+		return vectorwing.farmersdelight.common.registry.ModRecipeTypes.BOOK_CATEGORY.get();
+	}
+
 	public ItemStack getToastSymbol() {
 		return new ItemStack(ModItems.COOKING_POT.get());
 	}
@@ -158,44 +168,32 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 		return result;
 	}
 
-	public static class Serializer implements RecipeSerializer<CookingPotRecipe>
+	public static final RecipeSerializer<CookingPotRecipe> SERIALIZER = new RecipeSerializer<>(Serializer.CODEC, Serializer.STREAM_CODEC);
+
+	public static final class Serializer
 	{
-		private static final MapCodec<CookingPotRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
+		static final MapCodec<CookingPotRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
 				Codec.STRING.optionalFieldOf("group", "").forGetter(CookingPotRecipe::getGroup),
 				CookingPotRecipeBookTab.CODEC.optionalFieldOf("recipe_book_tab", CookingPotRecipeBookTab.MISC).forGetter(CookingPotRecipe::getRecipeBookTab),
-				Ingredient.LIST_CODEC_NONEMPTY.fieldOf("ingredients").xmap(ingredients -> {
+				Ingredient.CODEC.listOf(1, INPUT_SLOTS).fieldOf("ingredients").xmap(ingredients -> {
 					NonNullList<Ingredient> nonNullList = NonNullList.create();
 					nonNullList.addAll(ingredients);
 					return nonNullList;
 				}, ingredients -> ingredients).forGetter(CookingPotRecipe::getIngredients),
-				ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.output),
-				ItemStack.STRICT_CODEC.optionalFieldOf("container", ItemStack.EMPTY).forGetter(CookingPotRecipe::getContainerOverride),
+				ItemStack.CODEC.fieldOf("result").forGetter(r -> r.output),
+				ItemStack.OPTIONAL_CODEC.optionalFieldOf("container", ItemStack.EMPTY).forGetter(CookingPotRecipe::getContainerOverride),
 				Codec.FLOAT.optionalFieldOf("experience", 0.0F).forGetter(CookingPotRecipe::getExperience),
 				Codec.INT.optionalFieldOf("cookingtime", 200).forGetter(CookingPotRecipe::getCookTime)
 		).apply(inst, CookingPotRecipe::new));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, CookingPotRecipe> STREAM_CODEC = StreamCodec.of(CookingPotRecipe.Serializer::toNetwork, CookingPotRecipe.Serializer::fromNetwork);
 
-		public Serializer() {
-		}
-
-		@Override
-		public MapCodec<CookingPotRecipe> codec() {
-			return CODEC;
-		}
-
-		@Override
-		public StreamCodec<RegistryFriendlyByteBuf, CookingPotRecipe> streamCodec() {
-			return STREAM_CODEC;
-		}
-
 		private static CookingPotRecipe fromNetwork(RegistryFriendlyByteBuf buffer) {
 			String group = buffer.readUtf();
 			CookingPotRecipeBookTab tab = CookingPotRecipeBookTab.findByName(buffer.readUtf());
 			int i = buffer.readVarInt();
-			NonNullList<Ingredient> inputItems = NonNullList.withSize(i, Ingredient.EMPTY);
-
-			inputItems.replaceAll(ignored -> Ingredient.CONTENTS_STREAM_CODEC.decode(buffer));
+			NonNullList<Ingredient> inputItems = NonNullList.create();
+			for (int k = 0; k < i; ++k) inputItems.add(Ingredient.CONTENTS_STREAM_CODEC.decode(buffer));
 
 			ItemStack output = ItemStack.STREAM_CODEC.decode(buffer);
 			ItemStack container = ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer);

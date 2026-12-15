@@ -63,8 +63,8 @@ public class RichSoilBlock extends Block
 			return false;
 		}
 		if (plantState.getBlock() instanceof BonemealableBlock growable) {
-			if (growable.isValidBonemealTarget(level, plantPos, plantState) && CommonHooks.canCropGrow(level, plantPos, plantState, true)) {
-				growable.performBonemeal(level, level.getRandom(), plantPos, plantState);
+			if (growable.isValidBonemealTarget(level, plantPos, plantState, net.minecraft.world.level.block.BonemealSource.INTERACTION) && CommonHooks.canCropGrow(level, plantPos, plantState, true)) {
+				growable.performBonemeal(level, level.getRandom(), plantPos, plantState, net.minecraft.world.level.block.BonemealSource.INTERACTION);
 				PacketDistributor.sendToPlayersTrackingChunk(level, level.getChunkAt(plantPos).getPos(), new RichSoilBoostParticlesPayload(plantPos));
 				CommonHooks.fireCropGrowPost(level, plantPos, plantState);
 				return true;
@@ -86,14 +86,13 @@ public class RichSoilBlock extends Block
 		return false;
 	}
 
+	/** 26.3 : remplace KeepRichSoilTreeMixin (rappel NeoForge) ; le terreau riche ne devient pas podzol sous un arbre. */
 	@Override
-	@Nullable
-	public BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility toolAction, boolean simulate) {
-		if (toolAction.equals(ItemAbilities.HOE_TILL) && context.getLevel().getBlockState(context.getClickedPos().above()).isAir()) {
-			return ModBlocks.RICH_SOIL_FARMLAND.get().defaultBlockState();
-		}
-		return null;
+	public boolean onTreeGrow(BlockState state, net.minecraft.world.level.WorldGenLevel level, java.util.function.BiConsumer<BlockPos, BlockState> placeFunction, net.minecraft.util.RandomSource randomSource, BlockPos pos, net.minecraft.world.level.levelgen.feature.TreeFeature tree) {
+		return true;
 	}
+
+	// 26.3 : le labour à la houe est déclaré dans data/neoforge/data_maps/block/transformables.json.
 
 
 	@Override

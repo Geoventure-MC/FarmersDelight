@@ -55,7 +55,7 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 	}
 
 	@Override
-	public ItemStack assemble(CuttingBoardRecipeInput inv, HolderLookup.Provider provider) {
+	public ItemStack assemble(CuttingBoardRecipeInput inv) {
 		return this.results.getFirst().stack().copy();
 	}
 
@@ -64,12 +64,10 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 		return true;
 	}
 
-	@Override
 	public String getGroup() {
 		return this.group;
 	}
 
-	@Override
 	public NonNullList<Ingredient> getIngredients() {
 		NonNullList<Ingredient> nonnulllist = NonNullList.create();
 		nonnulllist.add(this.input);
@@ -80,7 +78,6 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 		return this.tool;
 	}
 
-	@Override
 	public ItemStack getResultItem(HolderLookup.Provider provider) {
 		return this.results.getFirst().stack();
 	}
@@ -115,18 +112,33 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 	}
 
 	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= this.getMaxInputCount();
+	public RecipeSerializer<CuttingBoardRecipe> getSerializer() {
+		return SERIALIZER;
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
-		return ModRecipeSerializers.CUTTING.get();
-	}
-
-	@Override
-	public RecipeType<?> getType() {
+	public RecipeType<CuttingBoardRecipe> getType() {
 		return ModRecipeTypes.CUTTING.get();
+	}
+
+	@Override
+	public String group() {
+		return this.group;
+	}
+
+	@Override
+	public boolean showNotification() {
+		return true;
+	}
+
+	@Override
+	public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+		return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+	}
+
+	@Override
+	public net.minecraft.world.item.crafting.RecipeBookCategory recipeBookCategory() {
+		return vectorwing.farmersdelight.common.registry.ModRecipeTypes.BOOK_CATEGORY.get();
 	}
 
 	@Override
@@ -153,14 +165,16 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 		return result;
 	}
 
-	public static class Serializer implements RecipeSerializer<CuttingBoardRecipe>
+	public static final RecipeSerializer<CuttingBoardRecipe> SERIALIZER = new RecipeSerializer<>(Serializer.CODEC, Serializer.STREAM_CODEC);
+
+	public static final class Serializer
 	{
 		public static final StreamCodec<RegistryFriendlyByteBuf, CuttingBoardRecipe> STREAM_CODEC =
 				StreamCodec.of(CuttingBoardRecipe.Serializer::toNetwork, CuttingBoardRecipe.Serializer::fromNetwork);
 
-		private static final MapCodec<CuttingBoardRecipe> CODEC = RecordCodecBuilder.mapCodec(
+		static final MapCodec<CuttingBoardRecipe> CODEC = RecordCodecBuilder.mapCodec(
 				inst -> inst.group(Codec.STRING.optionalFieldOf("group", "").forGetter(CuttingBoardRecipe::getGroup),
-								Ingredient.LIST_CODEC_NONEMPTY.fieldOf("ingredients").flatXmap(ingredients -> {
+								Ingredient.CODEC.listOf().fieldOf("ingredients").flatXmap(ingredients -> {
 									if (ingredients.isEmpty()) {
 										return DataResult.error(() -> "No ingredients for cutting recipe");
 									}
@@ -174,7 +188,7 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 								}, ingredient -> {
 									NonNullList<Ingredient> nonNullList = NonNullList.create();
 									nonNullList.add(ingredient);
-									return DataResult.success(nonNullList);
+									return DataResult.success((List<Ingredient>) nonNullList);
 								}).forGetter(cuttingBoardRecipe -> cuttingBoardRecipe.input),
 								Ingredient.CODEC.fieldOf("tool").forGetter(CuttingBoardRecipe::getTool),
 								Codec.list(ChanceResult.CODEC).fieldOf("result").flatXmap(chanceResults -> {
@@ -190,9 +204,6 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 								SoundEvent.DIRECT_CODEC.optionalFieldOf("sound").forGetter(CuttingBoardRecipe::getSoundEvent))
 						.apply(inst, CuttingBoardRecipe::new));
 
-		public Serializer() {
-		}
-
 		public static CuttingBoardRecipe fromNetwork(RegistryFriendlyByteBuf buffer) {
 			String group = buffer.readUtf(32767);
 			Ingredient inputItem = Ingredient.CONTENTS_STREAM_CODEC.decode(buffer);
@@ -203,7 +214,7 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 			results.replaceAll(ignored -> ChanceResult.read(buffer));
 			Optional<SoundEvent> soundEvent = Optional.empty();
 			if (buffer.readBoolean()) {
-				Optional<Holder.Reference<SoundEvent>> holder = BuiltInRegistries.SOUND_EVENT.getHolder(buffer.readResourceKey(Registries.SOUND_EVENT));
+				Optional<Holder.Reference<SoundEvent>> holder = BuiltInRegistries.SOUND_EVENT.get(buffer.readResourceKey(Registries.SOUND_EVENT));
 				if (holder.isPresent() && holder.get().isBound()) {
 					soundEvent = Optional.of(holder.get().value());
 				}
@@ -229,16 +240,6 @@ public class CuttingBoardRecipe implements Recipe<CuttingBoardRecipeInput>
 			} else {
 				buffer.writeBoolean(false);
 			}
-		}
-
-		@Override
-		public MapCodec<CuttingBoardRecipe> codec() {
-			return CODEC;
-		}
-
-		@Override
-		public StreamCodec<RegistryFriendlyByteBuf, CuttingBoardRecipe> streamCodec() {
-			return STREAM_CODEC;
 		}
 	}
 }

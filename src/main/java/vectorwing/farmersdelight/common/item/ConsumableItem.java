@@ -1,7 +1,7 @@
 package vectorwing.farmersdelight.common.item;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -78,7 +78,7 @@ public class ConsumableItem extends Item
 			} else {
 				if (consumer instanceof Player player && !((Player) consumer).getAbilities().instabuild) {
 					if (!player.getInventory().add(containerStack)) {
-						player.drop(containerStack, false);
+						player.drop(containerStack, false, net.minecraft.util.Prediction.SERVER_ONLY);
 					}
 				}
 				return stack;

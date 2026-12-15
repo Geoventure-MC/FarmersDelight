@@ -40,8 +40,8 @@ public class WallHangingCanvasSignBlock extends WallHangingSignBlock implements 
 
 		if (level.getBlockEntity(pos) instanceof SignBlockEntity sign && state.getBlock() instanceof CanvasSign canvasSignBlock) {
 			if (canvasSignBlock.isDarkBackground()) {
-				sign.updateText((signText) -> signText.setColor(DyeColor.WHITE), true);
-				sign.updateText((signText) -> signText.setColor(DyeColor.WHITE), false);
+				sign.updateText((signText) -> signText.withColor(DyeColor.WHITE), net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+				sign.updateText((signText) -> signText.withColor(DyeColor.WHITE), net.minecraft.world.level.block.entity.SignTextSlot.BACK);
 			}
 		}
 	}

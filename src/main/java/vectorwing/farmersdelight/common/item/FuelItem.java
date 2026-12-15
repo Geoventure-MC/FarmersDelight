@@ -3,7 +3,6 @@ package vectorwing.farmersdelight.common.item;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.block.entity.FuelValues;
 
 import javax.annotation.Nullable;
 
@@ -21,9 +20,8 @@ public class FuelItem extends Item
 		this.burnTime = burnTime;
 	}
 
-	// TODO: Decide if this class is obsolete due to datamaps.
-	@Override
-	public int getBurnTime(ItemStack stack, @Nullable RecipeType<?> recipeType, FuelValues fuelValues) {
+	/** 26.3 : la durée de combustion passe par la data map neoforge:furnace_fuels. */
+	public int getBurnTime() {
 		return this.burnTime;
 	}
 }

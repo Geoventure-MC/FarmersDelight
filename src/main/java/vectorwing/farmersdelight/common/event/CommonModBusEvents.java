@@ -27,11 +27,15 @@ public class CommonModBusEvents
 		if (Configuration.ENABLE_STACKABLE_SOUP_ITEMS.get()) {
 			Configuration.SOUP_ITEM_LIST.get().forEach((key) -> {
 				Optional<Holder.Reference<Item>> item = BuiltInRegistries.ITEM.get(Identifier.parse(key));
-				item.ifPresent(itemReference -> event.modify(itemReference.value(), (builder) -> builder.set(DataComponents.MAX_STACK_SIZE, 16)));
+				item.ifPresent(itemReference -> event.modify(itemReference.value(), (builder, context, it) -> builder.set(DataComponents.MAX_STACK_SIZE, 16)));
 			});
 		}
+		event.modify(vectorwing.farmersdelight.common.registry.ModItems.CABBAGE.get(), (builder, context, it) -> builder.set(DataComponents.VILLAGER_FOOD, new net.minecraft.world.food.VillagerFood(1)));
+		event.modify(vectorwing.farmersdelight.common.registry.ModItems.TOMATO.get(), (builder, context, it) -> builder.set(DataComponents.VILLAGER_FOOD, new net.minecraft.world.food.VillagerFood(1)));
+		event.modify(vectorwing.farmersdelight.common.registry.ModItems.ONION.get(), (builder, context, it) -> builder.set(DataComponents.VILLAGER_FOOD, new net.minecraft.world.food.VillagerFood(1)));
+		event.modify(vectorwing.farmersdelight.common.registry.ModItems.RICE.get(), (builder, context, it) -> builder.set(DataComponents.VILLAGER_FOOD, new net.minecraft.world.food.VillagerFood(2)));
 		if (Configuration.ENABLE_RABBIT_STEW_BUFF.get()) {
-			event.modify(Items.RABBIT_STEW, (builder) -> builder.set(DataComponents.FOOD, FoodValues.RABBIT_STEW_BUFF));
+			event.modify(Items.RABBIT_STEW, (builder, context, it) -> builder.set(DataComponents.FOOD, FoodValues.RABBIT_STEW_BUFF));
 		}
 	}
 }

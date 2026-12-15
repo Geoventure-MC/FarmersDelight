@@ -45,7 +45,6 @@ import javax.annotation.Nullable;
 @SuppressWarnings("deprecation")
 public class SkilletBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
 {
-	public static final MapCodec<SkilletBlock> CODEC = simpleCodec(SkilletBlock::new);
 
 	public static final int MINIMUM_COOKING_TIME = 60;
 
@@ -61,10 +60,6 @@ public class SkilletBlock extends BaseEntityBlock implements SimpleWaterloggedBl
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SUPPORT, false).setValue(WATERLOGGED, false));
 	}
 
-	@Override
-	protected MapCodec<? extends BaseEntityBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

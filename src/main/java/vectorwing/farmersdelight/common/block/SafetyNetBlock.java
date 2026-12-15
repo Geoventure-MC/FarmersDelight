@@ -75,10 +75,8 @@ public class SafetyNetBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) {
-		if (entity.isSuppressingBounce()) {
-			super.updateEntityMovementAfterFallOn(level, entity);
-		} else {
+	public void bounceOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
+		if (!entity.isSuppressingBounce()) {
 			this.bounceEntity(entity);
 		}
 	}

@@ -3,6 +3,9 @@ package vectorwing.farmersdelight.common.block.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import vectorwing.farmersdelight.common.inventory.LegacyInventory;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
@@ -53,31 +56,21 @@ public abstract class AbstractStoveBlockEntity extends BlockEntity implements Cl
 	}
 
 	@Override
-	public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-
-		CompoundTag inventoryTag;
-		if (tag.contains("Inventory")) inventoryTag = tag.getCompound("Inventory");
-		else inventoryTag = tag;
-		items.deserializeNBT(registries, inventoryTag);
-
-		if (tag.contains("CookingTimes", 11)) {
-			int[] arrayCookingTimes = tag.getIntArray("CookingTimes");
-			System.arraycopy(arrayCookingTimes, 0, this.cookingProgress, 0, Math.min(this.cookingTime.length, arrayCookingTimes.length));
-		}
-
-		if (tag.contains("CookingTotalTimes", 11)) {
-			int[] arrayCookingTimesTotal = tag.getIntArray("CookingTotalTimes");
-			System.arraycopy(arrayCookingTimesTotal, 0, this.cookingTime, 0, Math.min(this.cookingTime.length, arrayCookingTimesTotal.length));
-		}
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		LegacyInventory.loadOrRoot(input, "Inventory", items);
+		input.getIntArray("CookingTimes").ifPresent(array ->
+			System.arraycopy(array, 0, this.cookingProgress, 0, Math.min(this.cookingProgress.length, array.length)));
+		input.getIntArray("CookingTotalTimes").ifPresent(array ->
+			System.arraycopy(array, 0, this.cookingTime, 0, Math.min(this.cookingTime.length, array.length)));
 	}
 
 	@Override
-	public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.put("Inventory", items.serializeNBT(registries));
-		tag.putIntArray("CookingTimes", this.cookingProgress);
-		tag.putIntArray("CookingTotalTimes", this.cookingTime);
+	public void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		LegacyInventory.save(output, "Inventory", items);
+		output.putIntArray("CookingTimes", this.cookingProgress);
+		output.putIntArray("CookingTotalTimes", this.cookingTime);
 	}
 
 	@Override
@@ -87,9 +80,7 @@ public abstract class AbstractStoveBlockEntity extends BlockEntity implements Cl
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		CompoundTag tag = super.getUpdateTag(registries);
-		tag.put("Inventory", items.serializeNBT(registries));
-		return tag;
+		return LegacyInventory.updateTag(registries, output -> LegacyInventory.save(output, "Inventory", items));
 	}
 
 	public static void serverTick(Level level, BlockPos pos, BlockState state, AbstractStoveBlockEntity stoveEntity) {
@@ -120,8 +111,8 @@ public abstract class AbstractStoveBlockEntity extends BlockEntity implements Cl
 			if (cookingProgress[i] < cookingTime[i]) continue;
 
 			var input = new SingleRecipeInput(ingredient);
-			ItemStack result = this.quickRecipeLookup.getRecipeFor(input, this.level)
-				.map((recipe) -> recipe.value().assemble(input, this.level.registryAccess()))
+			ItemStack result = this.quickRecipeLookup.getRecipeFor(input, (net.minecraft.server.level.ServerLevel) this.level)
+				.map((recipe) -> recipe.value().assemble(input))
 				.orElse(ingredient);
 
 			if (!result.isItemEnabled(this.level.enabledFeatures())) continue;
@@ -150,8 +141,8 @@ public abstract class AbstractStoveBlockEntity extends BlockEntity implements Cl
 	}
 
 	public Optional<? extends RecipeHolder<? extends AbstractCookingRecipe>> getCookingRecipe(ItemStack itemStack) {
-		assert this.level != null;
-		return this.quickRecipeLookup.getRecipeFor(new SingleRecipeInput(itemStack), this.level);
+		if (!(this.level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return Optional.empty();
+		return this.quickRecipeLookup.getRecipeFor(new SingleRecipeInput(itemStack), serverLevel);
 	}
 
 	public int getNextEmptySlot() {
@@ -168,7 +159,7 @@ public abstract class AbstractStoveBlockEntity extends BlockEntity implements Cl
 		if (emptySlotIndex < 0) return false;
 		assert this.items.getStackInSlot(emptySlotIndex).isEmpty();
 
-		this.cookingTime[emptySlotIndex] = recipe.value().getCookingTime();
+		this.cookingTime[emptySlotIndex] = recipe.value().cookingTime();
 		this.cookingProgress[emptySlotIndex] = 0;
 		this.items.setStackInSlot(emptySlotIndex, foodStackToPlace.split(1));
 		var state = this.getBlockState();

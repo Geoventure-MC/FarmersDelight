@@ -35,8 +35,8 @@ public class ReplaceItemModifier extends LootModifier
 	/**
 	 * This loot modifier removes all instances of the specified item, replacing it by another specified addition.
 	 */
-	public ReplaceItemModifier(LootItemCondition[] conditions, Item removedItem, Item addedItem, int addedCount) {
-		super(conditions);
+	public ReplaceItemModifier(java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> conditions, int priority, Item removedItem, Item addedItem, int addedCount) {
+		super(conditions, priority);
 		this.removedItem = removedItem;
 		this.addedItem = addedItem;
 		this.addedCount = addedCount;
@@ -46,11 +46,7 @@ public class ReplaceItemModifier extends LootModifier
 	protected @NotNull ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
 		ItemStack addedStack = new ItemStack(addedItem, addedCount);
 
-		generatedLoot.forEach((item) -> {
-			if (item.is(removedItem)) {
-				generatedLoot.remove(item);
-			}
-		});
+		generatedLoot.removeIf(item -> item.is(removedItem));
 
 		if (addedStack.getCount() < addedStack.getMaxStackSize()) {
 			generatedLoot.add(addedStack);

@@ -19,7 +19,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TatamiHalfMatBlock extends HorizontalDirectionalBlock
 {
-	public static final MapCodec<TatamiHalfMatBlock> CODEC = simpleCodec(TatamiHalfMatBlock::new);
 
 	protected static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D);
 
@@ -27,10 +26,6 @@ public class TatamiHalfMatBlock extends HorizontalDirectionalBlock
 		super(properties);
 	}
 
-	@Override
-	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

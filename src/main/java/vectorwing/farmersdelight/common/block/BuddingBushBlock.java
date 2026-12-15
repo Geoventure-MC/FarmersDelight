@@ -33,7 +33,6 @@ import vectorwing.farmersdelight.common.registry.ModItems;
 @SuppressWarnings("deprecation")
 public class BuddingBushBlock extends BushBlock
 {
-	public static final MapCodec<BushBlock> CODEC = simpleCodec(BuddingBushBlock::new);
 
 	public static final int MAX_AGE = 3;
 	public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 4);
@@ -48,10 +47,6 @@ public class BuddingBushBlock extends BushBlock
 		super(properties);
 	}
 
-	@Override
-	public MapCodec<BushBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

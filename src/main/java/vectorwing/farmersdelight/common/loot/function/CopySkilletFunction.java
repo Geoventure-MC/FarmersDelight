@@ -1,6 +1,5 @@
 package vectorwing.farmersdelight.common.loot.function;
 
-import com.mojang.logging.annotations.MethodsReturnNonnullByDefault;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
@@ -15,7 +14,7 @@ import vectorwing.farmersdelight.common.block.entity.SkilletBlockEntity;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
-@MethodsReturnNonnullByDefault
+
 @ParametersAreNonnullByDefault
 public class CopySkilletFunction extends LootItemConditionalFunction
 {
@@ -24,22 +23,23 @@ public class CopySkilletFunction extends LootItemConditionalFunction
 		i -> commonFields(i).apply(i, CopySkilletFunction::new)
 	);
 
-	private CopySkilletFunction(List<LootItemCondition> predicates) {
+	private CopySkilletFunction(java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> predicates) {
 		super(predicates);
 	}
 
-	@Override
-	public MapCodec<? extends LootItemConditionalFunction> codec() {
-		return CODEC;
-	}
 
 	public static Builder<?> builder() {
 		return simpleBuilder(CopySkilletFunction::new);
 	}
 
 	@Override
-	protected ItemStack run(ItemStack stack, LootContext context) {
-		if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof SkilletBlockEntity skillet) {
+	public MapCodec<CopySkilletFunction> codec() {
+		return CODEC;
+	}
+
+	@Override
+	public ItemStack run(ItemStack stack, LootContext context) {
+		if (context.getOptional(LootContextParams.BLOCK_ENTITY) instanceof SkilletBlockEntity skillet) {
 			stack = skillet.getSkilletAsItem();
 		}
 		return stack;

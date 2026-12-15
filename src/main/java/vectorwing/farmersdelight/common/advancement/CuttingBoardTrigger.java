@@ -2,10 +2,10 @@ package vectorwing.farmersdelight.common.advancement;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.criterion.ContextAwarePredicate;
-import net.minecraft.advancements.criterion.EntityPredicate;
-import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import vectorwing.farmersdelight.common.registry.ModAdvancements;
 
@@ -23,11 +23,11 @@ public class CuttingBoardTrigger extends SimpleCriterionTrigger<CuttingBoardTrig
 	}
 
 	public record TriggerInstance(
-		Optional<ContextAwarePredicate> player) implements SimpleCriterionTrigger.SimpleInstance
+		Optional<Holder<LootItemCondition>> player) implements SimpleCriterionTrigger.SimpleInstance
 	{
 		public static final Codec<CuttingBoardTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create(
 			builder -> builder.group(
-					EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(CuttingBoardTrigger.TriggerInstance::player))
+					LootItemCondition.CODEC.optionalFieldOf("player").forGetter(CuttingBoardTrigger.TriggerInstance::player))
 				.apply(builder, CuttingBoardTrigger.TriggerInstance::new)
 		);
 
