@@ -42,6 +42,14 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+sourceSets {
+    // Tests GameTest du portage 26.3 : compilés contre main, jamais empaquetés.
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 neoForge {
     version = project.neo_version
 
@@ -98,6 +106,7 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
         }
     }
 }
@@ -180,6 +189,6 @@ idea {
 
 tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '5000'] }
 // Portage 26.3 : le générateur de données (paquet data/) n'est pas porté ; les JSON générés sont convertis à part.
-sourceSets.main.java.exclude 'vectorwing/farmersdelight/data/**'
+sourceSets.main.java.exclude 'vectorwing/farmersdelight/data/BlockStates.java', 'vectorwing/farmersdelight/data/ItemModels.java', 'vectorwing/farmersdelight/data/tools/**', 'vectorwing/farmersdelight/data/*Tags.java', 'vectorwing/farmersdelight/data/SoundDefinitions.java'
 // Portage 26.3 : JEI, EMI et CraftTweaker pas encore portés (le client n'a plus toutes les recettes).
 sourceSets.main.java.exclude 'vectorwing/farmersdelight/integration/**'

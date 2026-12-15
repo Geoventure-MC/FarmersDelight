@@ -1,5 +1,7 @@
 package vectorwing.farmersdelight.data.recipe;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +28,7 @@ public class CookingRecipes
 	public static final float MEDIUM_EXP = 1.0F;
 	public static final float LARGE_EXP = 2.0F;
 
-	public static void register(HolderLookup.Provider registries, RecipeOutput output) {
+	public static void register(RecipeOutput output) {
 		cookMiscellaneous(output);
 		cookMinecraftSoups(output);
 		cookMeals(output);
@@ -34,7 +36,7 @@ public class CookingRecipes
 
 	// TODO: Deprecate this if NeoForge removes melon_slice from the vegetables tag.
 	private static Ingredient vegetablesPatch() {
-		return DifferenceIngredient.of(Ingredient.of(Tags.Items.FOODS_VEGETABLE), Ingredient.of(Items.MELON_SLICE));
+		return DifferenceIngredient.of(Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, Tags.Items.FOODS_VEGETABLE)), Ingredient.of(Items.MELON_SLICE));
 	}
 
 	private static void cookMiscellaneous(RecipeOutput output) {
@@ -119,22 +121,22 @@ public class CookingRecipes
 				.save(output);
 		CookingPotRecipeBuilder.cookingPotRecipe(ModItems.BONE_BROTH.get(), 1, NORMAL_COOKING, SMALL_EXP)
 				.addIngredient(Tags.Items.BONES)
-				.addIngredient(Ingredient.fromValues(Stream.of(
-						new Ingredient.ItemValue(new ItemStack(Items.GLOW_BERRIES)),
-						new Ingredient.TagValue(Tags.Items.MUSHROOMS),
-						new Ingredient.ItemValue(new ItemStack(Items.HANGING_ROOTS)),
-						new Ingredient.ItemValue(new ItemStack(Items.GLOW_LICHEN))
-				)))
+				.addIngredient(CompoundIngredient.of(
+						Ingredient.of(Items.GLOW_BERRIES),
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, Tags.Items.MUSHROOMS)),
+						Ingredient.of(Items.HANGING_ROOTS),
+						Ingredient.of(Items.GLOW_LICHEN)
+				))
 				.unlockedByItems("has_bone", Items.BONE)
 				.setRecipeBookTab(CookingPotRecipeBookTab.MEALS)
 				.save(output);
 		CookingPotRecipeBuilder.cookingPotRecipe(ModItems.CABBAGE_ROLLS.get(), 1, FAST_COOKING, SMALL_EXP)
 				.addIngredient(CommonTags.Items.CROPS_CABBAGE)
 				.addIngredient(CompoundIngredient.of(
-						Ingredient.of(Tags.Items.FOODS_RAW_MEAT),
-						Ingredient.of(CommonTags.Items.FOODS_SAFE_RAW_FISH),
-						Ingredient.of(Tags.Items.FOODS_VEGETABLE),
-						Ingredient.of(Tags.Items.MUSHROOMS)
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, Tags.Items.FOODS_RAW_MEAT)),
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, CommonTags.Items.FOODS_SAFE_RAW_FISH)),
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, Tags.Items.FOODS_VEGETABLE)),
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, Tags.Items.MUSHROOMS))
 				))
 				.unlockedByAnyIngredient(ModItems.CABBAGE.get(), ModItems.CABBAGE_LEAF.get())
 				.setRecipeBookTab(CookingPotRecipeBookTab.MISC)
@@ -156,12 +158,12 @@ public class CookingRecipes
 				.addIngredient(CommonTags.Items.FOODS_DOUGH)
 				.addIngredient(CommonTags.Items.CROPS_CABBAGE)
 				.addIngredient(CommonTags.Items.CROPS_ONION)
-				.addIngredient(Ingredient.fromValues(Stream.of(
-						new Ingredient.TagValue(CommonTags.Items.FOODS_RAW_CHICKEN),
-						new Ingredient.TagValue(CommonTags.Items.FOODS_RAW_PORK),
-						new Ingredient.TagValue(CommonTags.Items.FOODS_RAW_BEEF),
-						new Ingredient.ItemValue(new ItemStack(Items.BROWN_MUSHROOM))
-				)))
+				.addIngredient(CompoundIngredient.of(
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, CommonTags.Items.FOODS_RAW_CHICKEN)),
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, CommonTags.Items.FOODS_RAW_PORK)),
+						Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, CommonTags.Items.FOODS_RAW_BEEF)),
+						Ingredient.of(Items.BROWN_MUSHROOM)
+				))
 				.unlockedByAnyIngredient(ModItems.WHEAT_DOUGH.get(), ModItems.CABBAGE.get(), ModItems.ONION.get())
 				.setRecipeBookTab(CookingPotRecipeBookTab.MISC)
 				.save(output);

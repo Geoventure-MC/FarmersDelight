@@ -1,13 +1,17 @@
 package vectorwing.farmersdelight.data.builder;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.core.HolderSet;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeBuilder;
@@ -30,30 +34,29 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class CookingPotRecipeBuilder implements RecipeBuilder
 {
 	private CookingPotRecipeBookTab tab;
 	private final NonNullList<Ingredient> ingredients = NonNullList.create();
 	private final Item result;
-	private final ItemStack resultStack;
+	private final ItemStackTemplate resultStack;
 	private final int cookingTime;
 	private final float experience;
-	private final ItemStack container;
+	private final java.util.Optional<ItemStackTemplate> container;
 	private final Map<String, Criterion<?>> criteria = new LinkedHashMap<>();
 	@Nullable
 	private String namespace;
 
 	public CookingPotRecipeBuilder(ItemLike result, int count, int cookingTime, float experience, @Nullable ItemLike container) {
-		this(new ItemStack(result, count), cookingTime, experience, container);
+		this(new ItemStackTemplate(result.asItem(), count), cookingTime, experience, container);
 	}
 
-	public CookingPotRecipeBuilder(ItemStack resultIn, int cookingTime, float experience, @Nullable ItemLike container) {
-		this.result = resultIn.getItem();
+	public CookingPotRecipeBuilder(ItemStackTemplate resultIn, int cookingTime, float experience, @Nullable ItemLike container) {
+		this.result = resultIn.item().value();
 		this.resultStack = resultIn;
 		this.cookingTime = cookingTime;
 		this.experience = experience;
-		this.container = container != null ? new ItemStack(container) : ItemStack.EMPTY;
+		this.container = container != null ? java.util.Optional.of(new ItemStackTemplate(container.asItem())) : java.util.Optional.empty();
 		this.tab = null;
 	}
 
@@ -66,7 +69,7 @@ public class CookingPotRecipeBuilder implements RecipeBuilder
 	}
 
 	public CookingPotRecipeBuilder addIngredient(TagKey<Item> tagIn) {
-		return addIngredient(Ingredient.of(tagIn));
+		return addIngredient(Ingredient.of(HolderSet.emptyNamed(BuiltInRegistries.ITEM, tagIn)));
 	}
 
 	public CookingPotRecipeBuilder addIngredient(ItemLike itemIn) {
@@ -101,9 +104,14 @@ public class CookingPotRecipeBuilder implements RecipeBuilder
 		return this;
 	}
 
-	@Override
 	public Item getResult() {
 		return this.result;
+	}
+
+	@Override
+	public @org.jetbrains.annotations.Nullable ResourceKey<Recipe<?>> defaultId() {
+		Identifier defaultLocation = getDefaultRecipeId(result);
+		return ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(this.namespace != null ? namespace : defaultLocation.getNamespace(), defaultLocation.getPath()).withPrefix("cooking/"));
 	}
 
 	@Override
@@ -117,7 +125,7 @@ public class CookingPotRecipeBuilder implements RecipeBuilder
 	}
 
 	public CookingPotRecipeBuilder unlockedByAnyIngredient(ItemLike... items) {
-		this.criteria.put("has_any_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(ItemPredicate.Builder.item().of(items).build()));
+		this.criteria.put("has_any_ingredient", InventoryChangeTrigger.TriggerInstance.hasItems(ItemPredicate.Builder.item().of(BuiltInRegistries.ITEM, items).build()));
 		return this;
 	}
 
@@ -140,10 +148,6 @@ public class CookingPotRecipeBuilder implements RecipeBuilder
 		this.setNamespace(FarmersDelight.MODID).save(output);
 	}
 
-	public void save(RecipeOutput output) {
-		Identifier defaultLocation = getDefaultRecipeId(result);
-		save(output, Identifier.fromNamespaceAndPath(this.namespace != null ? namespace : defaultLocation.getNamespace(), defaultLocation.getPath()).withPrefix("cooking/"));
-	}
 
 //	public void build(RecipeOutput outputIn, String save) {
 //		Identifier resourcelocation = BuiltInRegistries.ITEM.getKey(result);
@@ -155,10 +159,10 @@ public class CookingPotRecipeBuilder implements RecipeBuilder
 //	}
 
 	@Override
-	public void save(RecipeOutput output, Identifier id) {
-		Identifier recipeId = id;
+	public void save(RecipeOutput output, ResourceKey<Recipe<?>> recipeId) {
+		Identifier id = recipeId.identifier();
 		Advancement.Builder advancementBuilder = output.advancement()
-				.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipeId))
+				.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(output.lookup(Registries.RECIPE).getOrThrow(recipeId)))
 				.rewards(AdvancementRewards.Builder.recipe(recipeId))
 				.requirements(AdvancementRequirements.Strategy.OR);
 		this.criteria.forEach(advancementBuilder::addCriterion);

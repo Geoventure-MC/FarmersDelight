@@ -1,5 +1,6 @@
 package vectorwing.farmersdelight.data;
 
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.EntityTypeTagsProvider;
@@ -17,17 +18,17 @@ public class EntityTags extends EntityTypeTagsProvider
 
 	@Override
 	protected void addTags(HolderLookup.Provider provider) {
-		this.tag(ModTags.EntityTypes.DOG_FOOD_USERS).add(EntityType.WOLF);
+		this.tag(ModTags.EntityTypes.DOG_FOOD_USERS).add(EntityTypes.WOLF);
 		this.tag(ModTags.EntityTypes.HORSE_FEED_USERS).add(
-			EntityType.HORSE,
-			EntityType.SKELETON_HORSE,
-			EntityType.ZOMBIE_HORSE,
-			EntityType.DONKEY,
-			EntityType.MULE,
-			EntityType.LLAMA);
+			EntityTypes.HORSE,
+			EntityTypes.SKELETON_HORSE,
+			EntityTypes.ZOMBIE_HORSE,
+			EntityTypes.DONKEY,
+			EntityTypes.MULE,
+			EntityTypes.LLAMA);
 		this.tag(ModTags.EntityTypes.HORSE_FEED_TEMPTED).add(
-			EntityType.HORSE,
-			EntityType.DONKEY,
-			EntityType.MULE);
+			EntityTypes.HORSE,
+			EntityTypes.DONKEY,
+			EntityTypes.MULE);
 	}
 }

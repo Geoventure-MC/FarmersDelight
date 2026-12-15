@@ -1,9 +1,14 @@
 package vectorwing.farmersdelight.data.loot;
 
-import net.minecraft.advancements.critereon.BlockPredicate;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.StatePropertiesPredicate;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.data.loot.LootTableSubProvider;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.advancements.predicates.BlockPredicate;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.predicates.LocationPredicate;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -28,8 +33,6 @@ import net.minecraft.world.level.storage.loot.functions.ApplyExplosionDecay;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.*;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.loot.CanItemPerformAbility;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -46,19 +49,19 @@ import java.util.stream.Collectors;
 
 public class FDBlockLoot extends BlockLootSubProvider
 {
-	public FDBlockLoot(HolderLookup.Provider holder) {
-		super(Set.of(), FeatureFlags.REGISTRY.allFlags(), holder);
+	public FDBlockLoot(LootTableSubProvider.Context output) {
+		super(Set.of(), FeatureFlags.REGISTRY.allFlags(), output);
 	}
 
 	@Override
 	protected void generate() {
-		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderGetter<Enchantment> registryLookup = this.enchantments;
 
 		dropSelf(ModBlocks.STOVE.get());
 		dropNamedContainer(ModBlocks.WOODEN_BASKET.get());
 		dropNamedContainer(ModBlocks.BAMBOO_BASKET.get());
-		add(ModBlocks.COOKING_POT.get(), (block) -> LootTable.lootTable().withPool(this.applyExplosionCondition(block, LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(block)
-				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+		add(ModBlocks.COOKING_POT.get(), (block) -> LootTable.lootTable().withPool(this.applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(LootItem.lootTableItem(block)
+				.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
 						.include(DataComponents.CUSTOM_NAME)
 						.include(ModDataComponents.MEAL.get())
 						.include(ModDataComponents.CONTAINER.get())
@@ -72,54 +75,47 @@ public class FDBlockLoot extends BlockLootSubProvider
 		add(ModBlocks.ONION_CROP.get(), createSeedlessCropDrops(ModBlocks.ONION_CROP.get(), ModItems.ONION.get(), registryLookup));
 		dropOther(ModBlocks.RICE_CROP.get(), ModItems.RICE.get());
 		add(ModBlocks.RICE_CROP_PANICLES.get(), block -> LootTable.lootTable().withPool(this.applyExplosionDecay(block, LootPool.lootPool()
-				.setRolls(ConstantValue.exactly(1.0F))
+				.setRolls(ContextIntProviders.exactly(1))
 				.add(AlternativesEntry.alternatives(
 						LootItem.lootTableItem(ModItems.RICE.get())
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(RicePaniclesBlock.RICE_AGE, 3)))
-								.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ModTags.Items.KNIVES))),
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(RicePaniclesBlock.RICE_AGE, 3)))
+								.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(this.items, ModTags.Items.KNIVES))),
 						LootItem.lootTableItem(ModItems.RICE_PANICLE.get())
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(RicePaniclesBlock.RICE_AGE, 3))))))));
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(RicePaniclesBlock.RICE_AGE, 3))))))));
 
 		add(ModBlocks.TOMATO_CROP.get(), block -> this.applyExplosionDecay(block, LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(ModItems.TOMATO.get()))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
-						.apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F)))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
+						.apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2)))
 						.apply(ApplyBonusCount.addUniformBonusCount(registryLookup.getOrThrow(Enchantments.FORTUNE), 1)))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(ModItems.TOMATO_SEEDS.get()))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.ROPELOGGED, false))))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.ROPELOGGED, false))))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(ModItems.ROTTEN_TOMATO.get()))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
 						.when(LootItemRandomChanceCondition.randomChance(0.05F)))));
 
 		add(ModBlocks.TOMATO_CROP_ON_ROPE.get(), block -> this.applyExplosionDecay(block, LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(ModItems.TOMATO.get()))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
-						.apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F)))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
+						.apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2)))
 						.apply(ApplyBonusCount.addUniformBonusCount(registryLookup.getOrThrow(Enchantments.FORTUNE), 1)))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(ModItems.ROTTEN_TOMATO.get()))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(TomatoBlock.VINE_AGE, 3)))
 						.when(LootItemRandomChanceCondition.randomChance(0.05F)))));
 
 		add(ModBlocks.SANDY_SHRUB.get(), block -> LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(AlternativesEntry.alternatives(
 								LootItem.lootTableItem(block)
 										.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST)),
@@ -134,10 +130,10 @@ public class FDBlockLoot extends BlockLootSubProvider
 		add(ModBlocks.WILD_ONIONS.get(), block -> wildCropNoSeeds(block, ModItems.ONION.get(), registryLookup)
 				//onions drop alliums too
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(Items.ALLIUM))
 						.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST).invert())
-						.apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F)))));
+						.apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 3)))));
 		add(ModBlocks.WILD_POTATOES.get(), block -> wildCropNoSeeds(block, Items.POTATO, registryLookup));
 		add(ModBlocks.WILD_TOMATOES.get(), block -> wildCrop(block, ModItems.TOMATO.get(), ModItems.TOMATO_SEEDS.get(), registryLookup));
 
@@ -148,11 +144,10 @@ public class FDBlockLoot extends BlockLootSubProvider
 										.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST)),
 								LootItem.lootTableItem(ModItems.RICE.get())
 										.when(ExplosionCondition.survivesExplosion())))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties()
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
 										.hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER)))
 						.when(LocationCheck.checkLocation(LocationPredicate.Builder.location()
-								.setBlock(BlockPredicate.Builder.block().of(block)
+								.setBlock(BlockPredicate.Builder.block().of(this.blocks, block)
 										.setProperties(StatePropertiesPredicate.Builder.properties()
 												.hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER))), new BlockPos(0, 1, 0))))
 				.withPool(LootPool.lootPool()
@@ -161,11 +156,10 @@ public class FDBlockLoot extends BlockLootSubProvider
 										.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST)),
 								LootItem.lootTableItem(ModItems.RICE.get())
 										.when(ExplosionCondition.survivesExplosion())))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties()
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
 										.hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER)))
 						.when(LocationCheck.checkLocation(LocationPredicate.Builder.location()
-								.setBlock(BlockPredicate.Builder.block().of(block)
+								.setBlock(BlockPredicate.Builder.block().of(this.blocks, block)
 										.setProperties(StatePropertiesPredicate.Builder.properties()
 												.hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER))), new BlockPos(0, -1, 0)))));
 
@@ -235,10 +229,9 @@ public class FDBlockLoot extends BlockLootSubProvider
 		dropSelf(ModBlocks.CANVAS_RUG.get());
 		dropSelf(ModBlocks.TATAMI.get());
 		add(ModBlocks.FULL_TATAMI_MAT.get(), block -> LootTable.lootTable().withPool(this.applyExplosionCondition(block, LootPool.lootPool()
-				.setRolls(ConstantValue.exactly(1.0F))
+				.setRolls(ContextIntProviders.exactly(1))
 				.add(LootItem.lootTableItem(block)
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TatamiMatBlock.PART, BedPart.HEAD)))))));
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(TatamiMatBlock.PART, BedPart.HEAD)))))));
 		dropSelf(ModBlocks.HALF_TATAMI_MAT.get());
 
 		add(ModBlocks.BROWN_MUSHROOM_COLONY.get(), block -> this.mushroomColony(block, Items.BROWN_MUSHROOM));
@@ -259,10 +252,9 @@ public class FDBlockLoot extends BlockLootSubProvider
 		add(ModBlocks.GLEAMING_SALAD_BLOCK.get(), block -> this.platedFood(block, 4));
 		add(ModBlocks.STUFFED_PUMPKIN_BLOCK.get(), block -> LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(block))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, 4)))));
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, 4)))));
 	}
 
 	protected void dropNamedContainer(Block block) {
@@ -276,35 +268,30 @@ public class FDBlockLoot extends BlockLootSubProvider
 
 	protected LootTable.Builder mushroomColony(Block block, Item mushroom) {
 		return this.applyExplosionDecay(block, LootTable.lootTable().withPool(LootPool.lootPool()
-				.setRolls(ConstantValue.exactly(1.0F))
+				.setRolls(ContextIntProviders.exactly(1))
 				.add(AlternativesEntry.alternatives(
 						LootItem.lootTableItem(mushroom)
-								.apply(SetItemCountFunction.setCount(ConstantValue.exactly(2.0F)))
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 0))),
+								.apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(2)))
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 0))),
 						LootItem.lootTableItem(mushroom)
-								.apply(SetItemCountFunction.setCount(ConstantValue.exactly(3.0F)))
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 1))),
+								.apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(3)))
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 1))),
 						LootItem.lootTableItem(mushroom)
-								.apply(SetItemCountFunction.setCount(ConstantValue.exactly(4.0F)))
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 2))),
+								.apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(4)))
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 2))),
 						//fully grown should only drop mushrooms if not harvested by shears
 						LootItem.lootTableItem(mushroom)
-								.apply(SetItemCountFunction.setCount(ConstantValue.exactly(5.0F)))
+								.apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(5)))
 								.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST).invert())
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 3))),
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 3))),
 						//if broken with shears at max age, drop self
 						LootItem.lootTableItem(block)
 								.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST))
-								.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 3)))))));
+								.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(MushroomColonyBlock.COLONY_AGE, 3)))))));
 	}
 
-	protected LootTable.Builder createCropDrops(Block block, Item cropItem, Item seeds, HolderLookup.RegistryLookup<Enchantment> registryLookup) {
-		LootItemCondition.Builder maxAgeCondition = LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, CropBlock.MAX_AGE));
+	protected LootTable.Builder createCropDrops(Block block, Item cropItem, Item seeds, HolderGetter<Enchantment> registryLookup) {
+		LootItemCondition.Builder maxAgeCondition = MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, CropBlock.MAX_AGE));
 		return this.applyExplosionDecay(block, LootTable.lootTable()
 				.withPool(LootPool.lootPool()
 						.add(LootItem.lootTableItem(cropItem)
@@ -316,8 +303,8 @@ public class FDBlockLoot extends BlockLootSubProvider
 								.apply(ApplyBonusCount.addBonusBinomialDistributionCount(registryLookup.getOrThrow(Enchantments.FORTUNE), 0.5714286F, 3)))));
 	}
 
-	protected LootTable.Builder createSeedlessCropDrops(Block block, Item cropItem, HolderLookup.RegistryLookup<Enchantment> registryLookup) {
-		LootItemCondition.Builder maxAgeCondition = LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, CropBlock.MAX_AGE));
+	protected LootTable.Builder createSeedlessCropDrops(Block block, Item cropItem, HolderGetter<Enchantment> registryLookup) {
+		LootItemCondition.Builder maxAgeCondition = MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, CropBlock.MAX_AGE));
 		return this.applyExplosionDecay(block, LootTable.lootTable()
 				.withPool(LootPool.lootPool()
 						.add(LootItem.lootTableItem(cropItem)))
@@ -329,15 +316,15 @@ public class FDBlockLoot extends BlockLootSubProvider
 
 	}
 
-	protected LootTable.Builder wildCrop(Block block, Item crop, Item seeds, HolderLookup.RegistryLookup<Enchantment> registryLookup) {
+	protected LootTable.Builder wildCrop(Block block, Item crop, Item seeds, HolderGetter<Enchantment> registryLookup) {
 		return LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(crop))
 						.when(LootItemRandomChanceCondition.randomChance(0.2F))
 						.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST).invert()))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(AlternativesEntry.alternatives(
 								LootItem.lootTableItem(block)
 										.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST)),
@@ -346,10 +333,10 @@ public class FDBlockLoot extends BlockLootSubProvider
 										.apply(ApplyBonusCount.addUniformBonusCount(registryLookup.getOrThrow(Enchantments.FORTUNE), 2)))));
 	}
 
-	protected LootTable.Builder wildCropNoSeeds(Block block, Item crop, HolderLookup.RegistryLookup<Enchantment> registryLookup) {
+	protected LootTable.Builder wildCropNoSeeds(Block block, Item crop, HolderGetter<Enchantment> registryLookup) {
 		return LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(AlternativesEntry.alternatives(
 								LootItem.lootTableItem(block)
 										.when(CanItemPerformAbility.canItemPerformAbility(ItemAbilities.SHEARS_HARVEST)),
@@ -361,33 +348,28 @@ public class FDBlockLoot extends BlockLootSubProvider
 	protected LootTable.Builder platedFood(Block block, int servings) {
 		return LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(block))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings))))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings))))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(Items.BOWL))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings)).invert()));
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings)).invert()));
 	}
 
 	protected LootTable.Builder platedFoodExtraDrop(Block block, Item extraDrop, int servings) {
 		return LootTable.lootTable()
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(block))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings))))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings))))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(Items.BOWL))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings)).invert()))
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings)).invert()))
 				.withPool(LootPool.lootPool()
-						.setRolls(ConstantValue.exactly(1.0F))
+						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(extraDrop))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings)).invert()));
+						.when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, servings)).invert()));
 	}
 }

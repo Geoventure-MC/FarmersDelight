@@ -1,5 +1,6 @@
 package vectorwing.farmersdelight.data;
 
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
@@ -345,22 +346,22 @@ public class BlockTags extends BlockTagsProvider
 		tag(ModTags.Blocks.MUSHROOM_COLONY_GROWABLE_ON).add(ModBlocks.RICH_SOIL.get());
 		tag(ModTags.Blocks.DROPS_CAKE_SLICE).add(
 			Blocks.CANDLE_CAKE,
-			Blocks.WHITE_CANDLE_CAKE,
-			Blocks.ORANGE_CANDLE_CAKE,
-			Blocks.MAGENTA_CANDLE_CAKE,
-			Blocks.LIGHT_BLUE_CANDLE_CAKE,
-			Blocks.YELLOW_CANDLE_CAKE,
-			Blocks.LIME_CANDLE_CAKE,
-			Blocks.PINK_CANDLE_CAKE,
-			Blocks.GRAY_CANDLE_CAKE,
-			Blocks.LIGHT_GRAY_CANDLE_CAKE,
-			Blocks.CYAN_CANDLE_CAKE,
-			Blocks.PURPLE_CANDLE_CAKE,
-			Blocks.BLUE_CANDLE_CAKE,
-			Blocks.BROWN_CANDLE_CAKE,
-			Blocks.GREEN_CANDLE_CAKE,
-			Blocks.RED_CANDLE_CAKE,
-			Blocks.BLACK_CANDLE_CAKE);
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.WHITE),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.ORANGE),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.MAGENTA),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.LIGHT_BLUE),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.YELLOW),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.LIME),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.PINK),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.GRAY),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.LIGHT_GRAY),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.CYAN),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.PURPLE),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.BLUE),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.BROWN),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.GREEN),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.RED),
+			Blocks.DYED_CANDLE_CAKE.pick(DyeColor.BLACK));
 		tag(ModTags.Blocks.CAMPFIRE_SIGNAL_SMOKE).add(ModBlocks.STRAW_BALE.get()).add(ModBlocks.RICE_BALE.get());
 		tag(ModTags.Blocks.PLANTED_FROM_BELOW).add(Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT);
 	}

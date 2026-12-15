@@ -1,6 +1,12 @@
 package vectorwing.farmersdelight.data;
 
-import net.minecraft.advancements.criterion.*;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.advancements.triggers.*;
+import net.minecraft.advancements.predicates.*;
+import net.minecraft.advancements.predicates.entity.*;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.predicates.DataComponentPredicates;
@@ -64,23 +70,23 @@ public class LootModifiers extends GlobalLootModifierProvider
 		this.add("add_loot_village_taiga_house", this.addNewLootPool(BuiltInLootTables.VILLAGE_TAIGA_HOUSE, ModChestLootTables.VILLAGE_TAIGA_HOUSE));
 
 		// Entity Loot
-		this.add("add_onion_to_illagers", this.addItemOnPlayerKill(entityTypes, ModItems.ONION.get(), 0.02F, EntityType.PILLAGER, EntityType.EVOKER, EntityType.VINDICATOR));
-		this.add("add_onion_to_zombies", this.addItemOnPlayerKill(entityTypes, ModItems.ONION.get(), 0.02F, EntityType.ZOMBIE, EntityType.HUSK, EntityType.ZOMBIE_VILLAGER));
+		this.add("add_onion_to_illagers", this.addItemOnPlayerKill(entityTypes, ModItems.ONION.get(), 0.02F, EntityTypes.PILLAGER, EntityTypes.EVOKER, EntityTypes.VINDICATOR));
+		this.add("add_onion_to_zombies", this.addItemOnPlayerKill(entityTypes, ModItems.ONION.get(), 0.02F, EntityTypes.ZOMBIE, EntityTypes.HUSK, EntityTypes.ZOMBIE_VILLAGER));
 
 		// Knife Scavenging
-		this.add("scavenging_feather", this.addItemOnKnifeKill(items, entityTypes, Items.FEATHER, EntityType.CHICKEN));
-		this.add("scavenging_ham_from_hoglin", this.addItemOnKnifeKill(items, entityTypes, ModItems.HAM.get(), false, 1.0F, EntityType.HOGLIN));
-		this.add("scavenging_ham_from_pig", this.addItemOnKnifeKill(items, entityTypes, ModItems.HAM.get(), false, 0.5F, EntityType.PIG));
-		this.add("scavenging_leather", this.addItemOnKnifeKill(items, entityTypes, Items.LEATHER, EntityType.COW, EntityType.MOOSHROOM, EntityType.HORSE, EntityType.DONKEY, EntityType.MULE, EntityType.LLAMA, EntityType.TRADER_LLAMA));
-		this.add("scavenging_rabbit_hide", this.addItemOnKnifeKill(items, entityTypes, Items.RABBIT_HIDE, EntityType.RABBIT));
-		this.add("scavenging_shulker_shell", this.addItemOnKnifeKill(items, entityTypes, Items.SHULKER_SHELL, EntityType.SHULKER));
-		this.add("scavenging_smoked_ham_from_hoglin", this.addItemOnKnifeKill(items, entityTypes, ModItems.SMOKED_HAM.get(), true, 1.0F, EntityType.HOGLIN));
-		this.add("scavenging_smoked_ham_from_pig", this.addItemOnKnifeKill(items, entityTypes, ModItems.SMOKED_HAM.get(), true, 0.5F, EntityType.PIG));
-		this.add("scavenging_string", this.addItemOnKnifeKill(items, entityTypes, Items.STRING, EntityType.SPIDER, EntityType.CAVE_SPIDER));
-		this.add("scavenging_pumpkin", new ReplaceItemModifier(new LootItemCondition[]{
-			LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.PUMPKIN).build(),
+		this.add("scavenging_feather", this.addItemOnKnifeKill(items, entityTypes, Items.FEATHER, EntityTypes.CHICKEN));
+		this.add("scavenging_ham_from_hoglin", this.addItemOnKnifeKill(items, entityTypes, ModItems.HAM.get(), false, 1.0F, EntityTypes.HOGLIN));
+		this.add("scavenging_ham_from_pig", this.addItemOnKnifeKill(items, entityTypes, ModItems.HAM.get(), false, 0.5F, EntityTypes.PIG));
+		this.add("scavenging_leather", this.addItemOnKnifeKill(items, entityTypes, Items.LEATHER, EntityTypes.COW, EntityTypes.MOOSHROOM, EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE, EntityTypes.LLAMA, EntityTypes.TRADER_LLAMA));
+		this.add("scavenging_rabbit_hide", this.addItemOnKnifeKill(items, entityTypes, Items.RABBIT_HIDE, EntityTypes.RABBIT));
+		this.add("scavenging_shulker_shell", this.addItemOnKnifeKill(items, entityTypes, Items.SHULKER_SHELL, EntityTypes.SHULKER));
+		this.add("scavenging_smoked_ham_from_hoglin", this.addItemOnKnifeKill(items, entityTypes, ModItems.SMOKED_HAM.get(), true, 1.0F, EntityTypes.HOGLIN));
+		this.add("scavenging_smoked_ham_from_pig", this.addItemOnKnifeKill(items, entityTypes, ModItems.SMOKED_HAM.get(), true, 0.5F, EntityTypes.PIG));
+		this.add("scavenging_string", this.addItemOnKnifeKill(items, entityTypes, Items.STRING, EntityTypes.SPIDER, EntityTypes.CAVE_SPIDER));
+		this.add("scavenging_pumpkin", new ReplaceItemModifier(cond(
+			MatchBlock.blockMatches(BuiltInRegistries.BLOCK, Blocks.PUMPKIN).build(),
 			hasSilkTouch().build()
-		}, Items.PUMPKIN, ModItems.PUMPKIN_SLICE.get(), 4));
+		), IGlobalLootModifier.DEFAULT_PRIORITY, Items.PUMPKIN, ModItems.PUMPKIN_SLICE.get(), 4));
 
 		// Pastry Slicing
 		this.add("slicing_apple_pie", this.pastrySlicing(items, ModItems.APPLE_PIE_SLICE.get(), ModBlocks.APPLE_PIE.get()));
@@ -91,15 +97,15 @@ public class LootModifiers extends GlobalLootModifierProvider
 		this.add("slicing_candle_cake", this.candleCakeSlicing(items));
 
 		// Straw Harvesting
-		this.add("straw_from_grass", this.strawHarvesting(items, LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.SHORT_GRASS), 0.2F));
-		this.add("straw_from_mature_rice", this.strawHarvesting(items, LootItemBlockStatePropertyCondition.hasBlockStateProperties(ModBlocks.RICE_CROP_PANICLES.get()).setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(RicePaniclesBlock.RICE_AGE, 3)), 1.0F));
-		this.add("straw_from_mature_wheat", this.strawHarvesting(items, LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.WHEAT).setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, 7)), 1.0F));
-		this.add("straw_from_sandy_shrub", this.strawHarvesting(items, LootItemBlockStatePropertyCondition.hasBlockStateProperties(ModBlocks.SANDY_SHRUB.get()), 0.3F));
-		this.add("straw_from_tall_grass", this.strawHarvesting(items, LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.TALL_GRASS), 0.2F));
+		this.add("straw_from_grass", this.strawHarvesting(items, MatchBlock.blockMatches(BuiltInRegistries.BLOCK, Blocks.SHORT_GRASS), 0.2F));
+		this.add("straw_from_mature_rice", this.strawHarvesting(items, MatchBlock.blockMatches(BuiltInRegistries.BLOCK, ModBlocks.RICE_CROP_PANICLES.get(), StatePropertiesPredicate.Builder.properties().hasProperty(RicePaniclesBlock.RICE_AGE, 3)), 1.0F));
+		this.add("straw_from_mature_wheat", this.strawHarvesting(items, MatchBlock.blockMatches(BuiltInRegistries.BLOCK, Blocks.WHEAT, StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, 7)), 1.0F));
+		this.add("straw_from_sandy_shrub", this.strawHarvesting(items, MatchBlock.blockMatches(BuiltInRegistries.BLOCK, ModBlocks.SANDY_SHRUB.get()), 0.3F));
+		this.add("straw_from_tall_grass", this.strawHarvesting(items, MatchBlock.blockMatches(BuiltInRegistries.BLOCK, Blocks.TALL_GRASS), 0.2F));
 	}
 
 	private AddTableLootModifier addNewLootPool(ResourceKey<LootTable> lootToAddTo, ResourceKey<LootTable> newPool) {
-		return new AddTableLootModifier(new LootItemCondition[]{LootTableIdCondition.builder(lootToAddTo.registry()).build()}, IGlobalLootModifier.DEFAULT_PRIORITY, newPool);
+		return new AddTableLootModifier(cond(LootTableIdCondition.builder(lootToAddTo.identifier()).build()), IGlobalLootModifier.DEFAULT_PRIORITY, newPool);
 	}
 
 	private AddItemModifier addItemOnPlayerKill(HolderGetter<EntityType<?>> entityTypes, Item item, float chance, EntityType<?>... entity) {
@@ -113,10 +119,10 @@ public class LootModifiers extends GlobalLootModifierProvider
 		conditions.add(LootItemKilledByPlayerCondition.killedByPlayer().build());
 
 		if (chance < 1.0F) {
-			conditions.add(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(registries, chance, 0.01F).build());
+			conditions.add(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(registries.lookupOrThrow(Registries.ENCHANTMENT), chance, 0.01F).build());
 		}
 
-		return new AddItemModifier(conditions.toArray(LootItemCondition[]::new), item, 1);
+		return new AddItemModifier(cond(conditions.toArray(LootItemCondition[]::new)), IGlobalLootModifier.DEFAULT_PRIORITY, item, 1);
 	}
 
 	private AddItemModifier addItemOnKnifeKill(HolderGetter<Item> items, HolderGetter<EntityType<?>> entityTypes, Item item, EntityType<?>... entity) {
@@ -139,32 +145,32 @@ public class LootModifiers extends GlobalLootModifierProvider
 		}
 
 		if (chance < 1.0F) {
-			conditions.add(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(registries, chance, 0.1F).build());
+			conditions.add(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(registries.lookupOrThrow(Registries.ENCHANTMENT), chance, 0.1F).build());
 		}
 
-		return new AddItemModifier(conditions.toArray(LootItemCondition[]::new), item, 1);
+		return new AddItemModifier(cond(conditions.toArray(LootItemCondition[]::new)), IGlobalLootModifier.DEFAULT_PRIORITY, item, 1);
 	}
 
 	private AddItemModifier candleCakeSlicing(HolderGetter<Item> items) {
-		List<Block> cakes = List.of(Blocks.CANDLE_CAKE, Blocks.WHITE_CANDLE_CAKE, Blocks.ORANGE_CANDLE_CAKE, Blocks.MAGENTA_CANDLE_CAKE, Blocks.LIGHT_BLUE_CANDLE_CAKE, Blocks.YELLOW_CANDLE_CAKE, Blocks.LIME_CANDLE_CAKE, Blocks.PINK_CANDLE_CAKE, Blocks.GRAY_CANDLE_CAKE, Blocks.LIGHT_GRAY_CANDLE_CAKE, Blocks.CYAN_CANDLE_CAKE, Blocks.PURPLE_CANDLE_CAKE, Blocks.BLUE_CANDLE_CAKE, Blocks.BROWN_CANDLE_CAKE, Blocks.GREEN_CANDLE_CAKE, Blocks.RED_CANDLE_CAKE, Blocks.BLACK_CANDLE_CAKE);
+		List<Block> cakes = List.of(Blocks.CANDLE_CAKE, Blocks.DYED_CANDLE_CAKE.pick(DyeColor.WHITE), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.ORANGE), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.MAGENTA), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.LIGHT_BLUE), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.YELLOW), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.LIME), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.PINK), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.GRAY), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.LIGHT_GRAY), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.CYAN), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.PURPLE), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.BLUE), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.BROWN), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.GREEN), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.RED), Blocks.DYED_CANDLE_CAKE.pick(DyeColor.BLACK));
 		LootItemCondition.Builder[] conditions = new LootItemCondition.Builder[cakes.size()];
 		for (int i = 0; i < cakes.size(); i++) {
-			conditions[i] = LootItemBlockStatePropertyCondition.hasBlockStateProperties(cakes.get(i));
+			conditions[i] = MatchBlock.blockMatches(BuiltInRegistries.BLOCK, cakes.get(i));
 		}
-		return new AddItemModifier(new LootItemCondition[]{
+		return new AddItemModifier(cond(new LootItemCondition[]{
 			MatchTool.toolMatches(ItemPredicate.Builder.item().of(items, ModTags.Items.KNIVES)).build(),
 			AnyOfCondition.anyOf(conditions).build()
-		}, ModItems.CAKE_SLICE.get(), 7);
+		}), IGlobalLootModifier.DEFAULT_PRIORITY, ModItems.CAKE_SLICE.get(), 7);
 	}
 
 	private PastrySlicingModifier pastrySlicing(HolderGetter<Item> items, Item receivedItem, Block slicedBlock) {
-		return new PastrySlicingModifier(new LootItemCondition[]{
+		return new PastrySlicingModifier(cond(new LootItemCondition[]{
 			MatchTool.toolMatches(ItemPredicate.Builder.item().of(items, ModTags.Items.KNIVES)).build(),
-			LootItemBlockStatePropertyCondition.hasBlockStateProperties(slicedBlock).build()
-		}, receivedItem);
+			MatchBlock.blockMatches(BuiltInRegistries.BLOCK, slicedBlock).build()
+		}), IGlobalLootModifier.DEFAULT_PRIORITY, receivedItem);
 	}
 
-	private AddItemModifier strawHarvesting(HolderGetter<Item> items, LootItemBlockStatePropertyCondition.Builder slicedBlock, float chance) {
+	private AddItemModifier strawHarvesting(HolderGetter<Item> items, LootItemCondition.Builder slicedBlock, float chance) {
 		List<LootItemCondition> conditions = new ArrayList<>();
 
 		conditions.add(MatchTool.toolMatches(ItemPredicate.Builder.item().of(items, ModTags.Items.STRAW_HARVESTERS)).build());
@@ -173,7 +179,7 @@ public class LootModifiers extends GlobalLootModifierProvider
 		}
 		conditions.add(slicedBlock.build());
 
-		return new AddItemModifier(conditions.toArray(LootItemCondition[]::new), ModItems.STRAW.get(), 1);
+		return new AddItemModifier(cond(conditions.toArray(LootItemCondition[]::new)), IGlobalLootModifier.DEFAULT_PRIORITY, ModItems.STRAW.get(), 1);
 	}
 
 	protected LootItemCondition.Builder hasSilkTouch() {
@@ -192,5 +198,11 @@ public class LootModifiers extends GlobalLootModifierProvider
 					.build()
 			)
 		);
+	}
+
+	/** 26.3 : un modificateur ne porte plus qu'une condition ; plusieurs conditions sont combinées par all_of. */
+	private static java.util.Optional<net.minecraft.core.Holder<LootItemCondition>> cond(LootItemCondition... conditions) {
+		if (conditions.length == 1) return java.util.Optional.of(net.minecraft.core.Holder.direct(conditions[0]));
+		return java.util.Optional.of(net.minecraft.core.Holder.direct(AllOfCondition.allOf(net.minecraft.core.HolderSet.direct(java.util.Arrays.stream(conditions).map(net.minecraft.core.Holder::direct).toList()))));
 	}
 }

@@ -1,6 +1,8 @@
 package vectorwing.farmersdelight.data;
 
-import com.mojang.logging.annotations.MethodsReturnNonnullByDefault;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -14,35 +16,17 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.concurrent.CompletableFuture;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class Recipes extends RecipeProvider
 {
-	public Recipes(HolderLookup.Provider registries, RecipeOutput output) {
-		super(registries, output);
+	public Recipes(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput) {
+		super(recipeOutput, advancementOutput, vectorwing.farmersdelight.FarmersDelight.MODID);
 	}
 
 	@Override
 	protected void buildRecipes() {
 		CraftingRecipes.register(items, output);
 		SmeltingRecipes.register(output);
-		CookingRecipes.register(registries, output);
-		CuttingRecipes.register(registries, output);
-	}
-
-	public static class Runner extends RecipeProvider.Runner {
-
-		public Runner(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-			super(output, registries);
-		}
-
-		@Override
-		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-			return new Recipes(registries, output);
-		}
-
-		@Override
-		public String getName() {
-			return "Farmer's Delight recipes";
-		}
+		CookingRecipes.register(output);
+		CuttingRecipes.register(output);
 	}
 }
