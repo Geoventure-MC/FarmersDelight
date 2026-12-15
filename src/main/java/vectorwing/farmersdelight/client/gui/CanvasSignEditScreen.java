@@ -1,57 +1,46 @@
 package vectorwing.farmersdelight.client.gui;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.SignEditScreen;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.PlainSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import vectorwing.farmersdelight.FarmersDelight;
 import vectorwing.farmersdelight.common.block.state.CanvasSign;
-import vectorwing.farmersdelight.common.registry.ModAtlases;
 
-import javax.annotation.Nullable;
-
-public class CanvasSignEditScreen extends SignEditScreen
+/** Écran d'édition du panneau en toile. Portage 26.3 : fond en texture d'interface (textures/gui/signs), comme le vanilla. */
+public class CanvasSignEditScreen extends AbstractSignEditScreen
 {
-	@Nullable
-	protected SignRenderer.SignModel signModel;
-	@Nullable
-	protected DyeColor dye;
-	protected final boolean isFrontText;
+	private static final Vector3fc TEXT_SCALE = new Vector3f(0.9765628F, 0.9765628F, 0.9765628F);
+	private final Identifier texture;
+	private final int displayedHeight;
 
-	public CanvasSignEditScreen(SignBlockEntity signBlockEntity, boolean isFront, boolean isTextFilteringEnabled) {
-		super(signBlockEntity, isFront, isTextFilteringEnabled);
-		Block block = signBlockEntity.getBlockState().getBlock();
-		if (block instanceof CanvasSign canvasSign) {
-			this.dye = canvasSign.getBackgroundColor();
-		}
-		this.isFrontText = isFront;
+	public CanvasSignEditScreen(SignBlockEntity sign, SignTextSlot slot, boolean shouldFilter) {
+		super(sign, slot, shouldFilter);
+		DyeColor dye = sign.getBlockState().getBlock() instanceof CanvasSign canvasSign ? canvasSign.getBackgroundColor() : null;
+		this.texture = Identifier.fromNamespaceAndPath(FarmersDelight.MODID, "textures/gui/signs/canvas" + (dye != null ? "_" + dye.getName() : "") + ".png");
+		this.displayedHeight = PlainSignBlock.getAttachmentPoint(sign.getBlockState()) == PlainSignBlock.Attachment.WALL ? 12 : 26;
 	}
 
 	@Override
-	protected void init() {
-		super.init();
-		this.signModel = SignRenderer.createSignModel(this.minecraft.getEntityModels(), this.woodType);
+	protected float getSignYOffset() {
+		return 90.0F;
 	}
 
 	@Override
-	protected void renderSignBackground(GuiGraphicsExtractor guiGraphics, BlockState state) {
-		if (this.signModel != null) {
-			boolean flag = state.getBlock() instanceof StandingSignBlock;
-			guiGraphics.pose().translate(0.0F, 31.0F, 0.0F);
-			if (!isFrontText) {
-				guiGraphics.pose().mulPose(Axis.YP.rotationDegrees(180));
-			}
-			guiGraphics.pose().scale(MAGIC_SCALE_NUMBER, MAGIC_SCALE_NUMBER, -MAGIC_SCALE_NUMBER);
-			Material material = ModAtlases.getCanvasSignMaterial(dye);
-			VertexConsumer vertexconsumer = material.buffer(guiGraphics.bufferSource(), this.signModel::renderType);
-			this.signModel.stick.visible = flag;
-			this.signModel.root.render(guiGraphics.pose(), vertexconsumer, 15728880, OverlayTexture.NO_OVERLAY);
-		}
+	protected void extractSignBackground(GuiGraphicsExtractor graphics) {
+		graphics.pose().translate(0.0F, 27.0F);
+		graphics.pose().scale(3.9F, 3.9F);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, -12, -13, 0.0F, 0.0F, 24, this.displayedHeight, 24, 26);
+	}
+
+	@Override
+	protected Vector3fc getSignTextScale() {
+		return TEXT_SCALE;
 	}
 }

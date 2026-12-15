@@ -1,67 +1,63 @@
 package vectorwing.farmersdelight.client.gui;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4f;
 import vectorwing.farmersdelight.common.utility.TextUtils;
 
+/** Infobulle de la marmite (plat contenu). Portage 26.3 : extractText / extractImage. */
 public class CookingPotTooltip implements ClientTooltipComponent
 {
 	private static final int ITEM_SIZE = 16;
 	private static final int MARGIN = 4;
 
-	private final int textSpacing = Minecraft.getInstance().font.lineHeight + 1;
 	private final ItemStack mealStack;
 
 	public CookingPotTooltip(CookingPotTooltipComponent tooltip) {
 		this.mealStack = tooltip.mealStack;
 	}
 
+	private static int spacing(Font font) {
+		return font.lineHeight + 1;
+	}
+
+	private MutableComponent servings() {
+		return mealStack.getCount() == 1
+				? TextUtils.tooltip("cooking_pot.single_serving")
+				: TextUtils.tooltip("cooking_pot.many_servings", mealStack.getCount());
+	}
+
 	@Override
-	public int getHeight() {
-		return mealStack.isEmpty() ? textSpacing : textSpacing + ITEM_SIZE;
+	public int getHeight(Font font) {
+		return mealStack.isEmpty() ? spacing(font) : spacing(font) + ITEM_SIZE;
 	}
 
 	@Override
 	public int getWidth(Font font) {
 		if (!mealStack.isEmpty()) {
-			MutableComponent textServingsOf = mealStack.getCount() == 1
-					? TextUtils.tooltip("cooking_pot.single_serving")
-					: TextUtils.tooltip("cooking_pot.many_servings", mealStack.getCount());
-			return Math.max(font.width(textServingsOf), font.width(mealStack.getHoverName()) + 20);
-		} else {
-			return font.width(TextUtils.tooltip("cooking_pot.empty"));
+			return Math.max(font.width(servings()), font.width(mealStack.getHoverName()) + 20);
 		}
+		return font.width(TextUtils.tooltip("cooking_pot.empty"));
 	}
 
 	@Override
-	public void renderImage(Font font, int mouseX, int mouseY, GuiGraphics gui) {
+	public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor graphics) {
 		if (mealStack.isEmpty()) return;
-		gui.renderItem(mealStack, mouseX, mouseY + textSpacing, 0);
+		graphics.item(mealStack, x, y + spacing(font));
 	}
 
 	@Override
-	public void renderText(Font font, int x, int y, Matrix4f matrix4f, MultiBufferSource.BufferSource bufferSource) {
-		Integer color = ChatFormatting.GRAY.getColor();
-		int gray = color == null ? -1 : color;
-
+	public void extractText(GuiGraphicsExtractor graphics, Font font, int x, int y) {
+		int gray = ARGB.opaque(0xAAAAAA); // ChatFormatting.GRAY
 		if (!mealStack.isEmpty()) {
-			MutableComponent textServingsOf = mealStack.getCount() == 1
-					? TextUtils.tooltip("cooking_pot.single_serving")
-					: TextUtils.tooltip("cooking_pot.many_servings", mealStack.getCount());
-
-			font.drawInBatch(textServingsOf, (float) x, (float) y, gray, true, matrix4f, bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
-			font.drawInBatch(mealStack.getHoverName(), x + ITEM_SIZE + MARGIN, y + textSpacing + MARGIN, -1, true, matrix4f, bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
+			graphics.text(font, servings(), x, y, gray, true);
+			graphics.text(font, mealStack.getHoverName(), x + ITEM_SIZE + MARGIN, y + spacing(font) + MARGIN, -1, true);
 		} else {
-			MutableComponent textEmpty = TextUtils.tooltip("cooking_pot.empty");
-			font.drawInBatch(textEmpty, x, y, gray, true, matrix4f, bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
+			graphics.text(font, TextUtils.tooltip("cooking_pot.empty"), x, y, gray, true);
 		}
 	}
 
