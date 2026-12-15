@@ -1,5 +1,7 @@
 package vectorwing.farmersdelight.common.crafting;
 
+import vectorwing.farmersdelight.common.utility.ItemUtils;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -11,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.RecipeMatcher;
-import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
+import vectorwing.farmersdelight.common.inventory.RecipeWrapper;
 import vectorwing.farmersdelight.client.recipebook.CookingPotRecipeBookTab;
 import vectorwing.farmersdelight.common.registry.ModItems;
 import vectorwing.farmersdelight.common.registry.ModRecipeSerializers;
@@ -41,8 +43,8 @@ public class CookingPotRecipe implements Recipe<RecipeInput>
 
 		if (!container.isEmpty()) {
 			this.container = container;
-		} else if (!output.getCraftingRemainingItem().isEmpty()) {
-			this.container = output.getCraftingRemainingItem();
+		} else if (!ItemUtils.getCraftingRemainder(output).isEmpty()) {
+			this.container = ItemUtils.getCraftingRemainder(output);
 		} else {
 			this.container = ItemStack.EMPTY;
 		}

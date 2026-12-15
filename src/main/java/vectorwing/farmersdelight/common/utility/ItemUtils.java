@@ -59,4 +59,13 @@ public class ItemUtils
 		entity.setDeltaMovement(xMotion, yMotion, zMotion);
 		level.addFreshEntity(entity);
 	}
+
+	/** Portage 26.3 : l'ancien {@code ItemUtils.getCraftingRemainder(ItemStack)} (vide si aucun reste). */
+	public static ItemStack getCraftingRemainder(ItemStack stack) {
+		if (stack.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		net.minecraft.world.item.ItemStackTemplate template = stack.getItem().getCraftingRemainder(stack);
+		return template == null ? ItemStack.EMPTY : template.create();
+	}
 }

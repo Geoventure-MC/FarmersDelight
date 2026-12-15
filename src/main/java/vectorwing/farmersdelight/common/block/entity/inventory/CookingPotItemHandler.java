@@ -1,12 +1,16 @@
 package vectorwing.farmersdelight.common.block.entity.inventory;
 
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import vectorwing.farmersdelight.common.inventory.IItemHandler;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+/**
+ * Vue d'automatisation de la marmite : par le haut, les 6 ingrédients ; par les côtés et le bas,
+ * le récipient en entrée et le repas en sortie.
+ */
 public class CookingPotItemHandler implements IItemHandler
 {
 	private static final int SLOTS_INPUT = 6;
@@ -20,40 +24,45 @@ public class CookingPotItemHandler implements IItemHandler
 		this.side = side;
 	}
 
-	@Override
-	public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-		return itemHandler.isItemValid(slot, stack);
+	private boolean top() {
+		return side == null || side.equals(Direction.UP);
 	}
 
 	@Override
-	public int getSlots() {
-		return itemHandler.getSlots();
+	public int size() {
+		return itemHandler.size();
 	}
 
 	@Override
-	@Nonnull
-	public ItemStack getStackInSlot(int slot) {
-		return itemHandler.getStackInSlot(slot);
+	public ItemResource getResource(int index) {
+		return itemHandler.getResource(index);
 	}
 
 	@Override
-	@Nonnull
-	public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
-		if (side == null || side.equals(Direction.UP)) {
-			return slot < SLOTS_INPUT ? itemHandler.insertItem(slot, stack, simulate) : stack;
-		} else {
-			return slot == SLOT_CONTAINER_INPUT ? itemHandler.insertItem(slot, stack, simulate) : stack;
-		}
+	public long getAmountAsLong(int index) {
+		return itemHandler.getAmountAsLong(index);
 	}
 
 	@Override
-	@Nonnull
-	public ItemStack extractItem(int slot, int amount, boolean simulate) {
-		if (side == null || side.equals(Direction.UP)) {
-			return slot < SLOTS_INPUT ? itemHandler.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
-		} else {
-			return slot == SLOT_MEAL_OUTPUT ? itemHandler.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
-		}
+	public long getCapacityAsLong(int index, ItemResource resource) {
+		return itemHandler.getCapacityAsLong(index, resource);
+	}
+
+	@Override
+	public boolean isValid(int index, ItemResource resource) {
+		return itemHandler.isValid(index, resource);
+	}
+
+	@Override
+	public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+		boolean allowed = top() ? index < SLOTS_INPUT : index == SLOT_CONTAINER_INPUT;
+		return allowed ? itemHandler.insert(index, resource, amount, transaction) : 0;
+	}
+
+	@Override
+	public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+		boolean allowed = top() ? index < SLOTS_INPUT : index == SLOT_MEAL_OUTPUT;
+		return allowed ? itemHandler.extract(index, resource, amount, transaction) : 0;
 	}
 
 	@Override

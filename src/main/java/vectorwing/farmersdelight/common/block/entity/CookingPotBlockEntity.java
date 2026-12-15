@@ -36,13 +36,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.chat.ComponentSerialization;
+import vectorwing.farmersdelight.common.inventory.LegacyInventory;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
+import vectorwing.farmersdelight.common.inventory.ItemStackHandler;
+import vectorwing.farmersdelight.common.inventory.RecipeWrapper;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
@@ -88,9 +95,9 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 		entry(Items.EXPERIENCE_BOTTLE, Items.GLASS_BOTTLE)
 	);
 
-	private final ItemStacksResourceHandler inventory;
-	private final ResourceHandler<ItemResource> inputHandler;
-	private final ResourceHandler<ItemResource> outputHandler;
+	private final ItemStackHandler inventory;
+	private final CookingPotItemHandler inputHandler;
+	private final CookingPotItemHandler outputHandler;
 
 	private int cookTime;
 	private int cookTimeTotal;
@@ -155,54 +162,37 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 	@Override
 	public void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		inventory.deserializeNBT(input.getCompound("Inventory"));
-		cookTime = input.getInt("CookTime");
-		cookTimeTotal = input.getInt("CookTimeTotal");
-		mealContainerStack = ItemStack.parseOptional(input.getCompound("Container"));
-		if (input.contains("CustomName", 8)) {
-			customName = Component.Serializer.fromJson(input.getString("CustomName"));
-		}
-		CompoundTag inputRecipes = input.getCompound("RecipesUsed");
-		for (String key : compoundRecipes.getAllKeys()) {
-			usedRecipeTracker.put(Identifier.parse(key), compoundRecipes.getInt(key));
-		}
+		LegacyInventory.load(input, "Inventory", inventory);
+		cookTime = input.getIntOr("CookTime", 0);
+		cookTimeTotal = input.getIntOr("CookTimeTotal", 0);
+		mealContainerStack = LegacyInventory.readStack(input, "Container");
+		customName = parseCustomNameSafe(input, "CustomName");
+		usedRecipeTracker.clear();
+		input.read("RecipesUsed", CompoundTag.CODEC).ifPresent(recipes -> {
+			for (String key : recipes.keySet()) {
+				Identifier id = Identifier.tryParse(key);
+				if (id != null) {
+					usedRecipeTracker.put(id, recipes.getIntOr(key, 0));
+				}
+			}
+		});
 	}
 
 	@Override
 	public void saveAdditional(ValueOutput output) {
-		super.saveAdditional(compound);
-		compound.putInt("CookTime", cookTime);
-		compound.putInt("CookTimeTotal", cookTimeTotal);
-		compound.put("Container", mealContainerStack.saveOptional(registries));
-		if (customName != null) {
-			compound.putString("CustomName", Component.Serializer.toJson(customName));
-		}
-		compound.put("Inventory", inventory.serializeNBT(registries));
+		super.saveAdditional(output);
+		writeItems(output);
+		output.putInt("CookTime", cookTime);
+		output.putInt("CookTimeTotal", cookTimeTotal);
+		output.storeNullable("CustomName", ComponentSerialization.CODEC, customName);
 		CompoundTag compoundRecipes = new CompoundTag();
 		usedRecipeTracker.forEach((recipeId, craftedAmount) -> compoundRecipes.putInt(recipeId.toString(), craftedAmount));
-		compound.put("RecipesUsed", compoundRecipes);
+		output.store("RecipesUsed", CompoundTag.CODEC, compoundRecipes);
 	}
 
-	private CompoundTag writeItems(CompoundTag compound, HolderLookup.Provider registries) {
-		super.saveAdditional(compound, registries);
-		compound.put("Container", mealContainerStack.saveOptional(registries));
-		compound.put("Inventory", inventory.serializeNBT(registries));
-		return compound;
-	}
-
-	public CompoundTag writeMeal(CompoundTag compound, HolderLookup.Provider registries) {
-		if (getMeal().isEmpty()) return compound;
-
-		ItemStackHandler drops = new ItemStackHandler(INVENTORY_SIZE);
-		for (int i = 0; i < INVENTORY_SIZE; ++i) {
-			drops.setStackInSlot(i, i == MEAL_DISPLAY_SLOT ? inventory.getStackInSlot(i) : ItemStack.EMPTY);
-		}
-		if (customName != null) {
-			compound.putString("CustomName", Component.Serializer.toJson(customName, registries));
-		}
-		compound.put("Container", mealContainerStack.save(registries));
-		compound.put("Inventory", drops.serializeNBT(registries));
-		return compound;
+	private void writeItems(ValueOutput output) {
+		LegacyInventory.writeStack(output, "Container", mealContainerStack);
+		LegacyInventory.save(output, "Inventory", inventory);
 	}
 
 	public ItemStack getAsItem() {
@@ -265,12 +255,12 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 
 	private Optional<RecipeHolder<CookingPotRecipe>> getMatchingRecipe(RecipeWrapper inventoryWrapper) {
 		if (level == null) return Optional.empty();
-		return hasInput() ? quickCheck.getRecipeFor(inventoryWrapper, this.level) : Optional.empty();
+		return hasInput() ? quickCheck.getRecipeFor(inventoryWrapper, (ServerLevel) this.level) : Optional.empty();
 	}
 
 	public ItemStack getContainer() {
 		ItemStack mealStack = getMeal();
-		if (mealStack.isEmpty() || mealContainerStack.isEmpty()) return mealStack.getCraftingRemainingItem();
+		if (mealStack.isEmpty() || mealContainerStack.isEmpty()) return ItemUtils.getCraftingRemainder(mealStack);
 		return mealContainerStack;
 	}
 
@@ -327,8 +317,8 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 
 		for (int i = 0; i < MEAL_DISPLAY_SLOT; ++i) {
 			ItemStack slotStack = inventory.getStackInSlot(i);
-			if (slotStack.hasCraftingRemainingItem()) {
-				ejectIngredientRemainder(slotStack.getCraftingRemainingItem());
+			if (!ItemUtils.getCraftingRemainder(slotStack).isEmpty()) {
+				ejectIngredientRemainder(ItemUtils.getCraftingRemainder(slotStack));
 			} else if (INGREDIENT_REMAINDER_OVERRIDES.containsKey(slotStack.getItem())) {
 				ejectIngredientRemainder(INGREDIENT_REMAINDER_OVERRIDES.get(slotStack.getItem()).getDefaultInstance());
 			}
@@ -350,7 +340,7 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 	@Override
 	public void setRecipeUsed(@Nullable RecipeHolder<?> recipe) {
 		if (recipe != null) {
-			Identifier recipeID = recipe.id();
+			Identifier recipeID = recipe.id().identifier();
 			usedRecipeTracker.addTo(recipeID, 1);
 		}
 	}
@@ -372,7 +362,7 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 		List<RecipeHolder<?>> list = Lists.newArrayList();
 
 		for (Object2IntMap.Entry<Identifier> entry : usedRecipeTracker.object2IntEntrySet()) {
-			level.getRecipeManager().byKey(entry.getKey()).ifPresent((recipe) -> {
+			((ServerLevel) level).recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, entry.getKey())).ifPresent((recipe) -> {
 				list.add(recipe);
 				splitAndSpawnExperience((ServerLevel) level, pos, entry.getIntValue(), ((CookingPotRecipe) recipe.value()).getExperience());
 			});
@@ -455,7 +445,7 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 	}
 
 	private boolean doesMealHaveContainer(ItemStack meal) {
-		return !mealContainerStack.isEmpty() || meal.hasCraftingRemainingItem();
+		return !mealContainerStack.isEmpty() || !ItemUtils.getCraftingRemainder(meal).isEmpty();
 	}
 
 	public boolean isContainerValid(ItemStack containerItem) {
@@ -492,11 +482,15 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return writeItems(new CompoundTag(), registries);
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), com.mojang.logging.LogUtils.getLogger())) {
+			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+			writeItems(output);
+			return output.buildResult();
+		}
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
+	protected void applyImplicitComponents(DataComponentGetter componentInput) {
 		super.applyImplicitComponents(componentInput);
 		this.customName = componentInput.get(DataComponents.CUSTOM_NAME);
 		getInventory().setStackInSlot(MEAL_DISPLAY_SLOT, componentInput.getOrDefault(ModDataComponents.MEAL, ItemStackWrapper.EMPTY).getStack());
@@ -516,10 +510,10 @@ public class CookingPotBlockEntity extends SyncedBlockEntity implements MenuProv
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
-		tag.remove("CustomName");
-		tag.remove("meal");
-		tag.remove("container");
+	public void removeComponentsFromTag(ValueOutput output) {
+		output.discard("CustomName");
+		output.discard("meal");
+		output.discard("container");
 	}
 
 	private ItemStackHandler createHandler() {

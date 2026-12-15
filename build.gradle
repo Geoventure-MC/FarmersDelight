@@ -3,7 +3,7 @@ plugins {
 //    id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -110,7 +110,7 @@ dependencies {
     // JEI
     compileOnly "mezz.jei:jei-${jei_minecraft}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${jei_minecraft}-neoforge-api:${jei_version}"
-    localRuntime "mezz.jei:jei-${jei_minecraft}-neoforge:${jei_version}"
+    // localRuntime "mezz.jei:jei-${jei_minecraft}-neoforge:${jei_version}"
 
     // EMI
 //    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
@@ -118,7 +118,7 @@ dependencies {
 
     // AppleSkin
     compileOnly "squeek.appleskin:appleskin-neoforge:${appleskin_version}:api"
-    runtimeOnly "squeek.appleskin:appleskin-neoforge:${appleskin_version}"
+    // runtimeOnly "squeek.appleskin:appleskin-neoforge:${appleskin_version}"
 
 //    def ctDep = "com.blamejared.crafttweaker:CraftTweaker-neoforge-${crafttweaker_minecraft}:${crafttweaker_version}"
 //    compileOnly ctDep
@@ -177,3 +177,7 @@ idea {
 //compileJava {
 //    options.compilerArgs << "-Acrafttweaker.processor.document.output_directory=${file('docsOut')}"
 //}
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '5000'] }
+// Portage 26.3 : le générateur de données (paquet data/) n'est pas porté ; les JSON générés sont convertis à part.
+sourceSets.main.java.exclude 'vectorwing/farmersdelight/data/**'
